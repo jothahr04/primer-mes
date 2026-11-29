@@ -1,0 +1,39 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#203c31">
+  <title>Tu jardín de flores</title>
+  <link rel="stylesheet" href="jardin.css">
+  <script src="flores.js" defer></script>
+  <script src="jardin.js" defer></script>
+</head>
+<body>
+  <header><div class="bar"><a href="../">← &nbsp; Alejandra &amp; Jonathan</a><a href="#semillas">Semillas ↓</a></div></header>
+  <main>
+    <section class="cover" aria-labelledby="titulo">
+      <canvas id="ramo" aria-hidden="true"></canvas>
+      <div class="dedicatoria">Para Alejandra</div>
+      <h1 id="titulo">Tu jardín<br><em>de flores</em></h1>
+    </section>
+    <section aria-labelledby="macetas">
+      <div class="section-head"><h2 id="macetas">Mis macetas</h2><span id="recuento"></span></div>
+      <p class="hint">Toca una maceta para sembrar o cuidar tu flor.</p>
+      <div id="bancal"></div>
+    </section>
+    <section id="semillas" aria-labelledby="semillero">
+      <div class="section-head"><h2 id="semillero">Semillas</h2></div>
+      <p class="hint">Elige la próxima flor de tu jardín.</p>
+      <div id="catalogo" class="variedades"></div>
+    </section>
+  </main>
+  <dialog id="cuidados" aria-labelledby="dialog-title">
+    <form method="dialog"><button class="cerrar" aria-label="Cerrar">×</button></form>
+    <div id="detalle"></div>
+  </dialog>
+  <p id="aviso" role="status"></p>
+  <p id="storage-error" role="alert" hidden>Tu navegador no puede guardar el jardín. Lo puedes cuidar mientras esta página siga abierta.</p>
+  <noscript>Activa JavaScript para cultivar tus flores.</noscript>
+</body>
+</html>
