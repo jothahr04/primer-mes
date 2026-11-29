@@ -54,6 +54,15 @@ function crearPaisaje(w,h,d){
     arboles.push({x,y,s:h*(.065+rnd()*.075),tono:["#456f69","#527b6d","#5f826f"][Math.floor(rnd()*3)]});
     tx+=w*(.027+rnd()*.027);
   }
+  // Una franja de tierra deja claro que el bosque está en la orilla, no dentro del lago.
+  b.beginPath();b.moveTo(-2,h*.414);
+  for(let x=-2;x<=w+2;x+=4)b.lineTo(x,h*(.459+.003*Math.sin(x/w*7)+.002*Math.sin(x/w*15)));
+  b.lineTo(w+2,h*.414);b.closePath();
+  b.fillStyle=grad(b,0,h*.414,0,h*.463,"#9cab7c","#8da176","#6d896f");b.fill();
+  for(let i=0;i<w*.08;i++){
+    const x=rnd()*w,y=h*(.444+rnd()*.014);
+    trazo(b,`M${x} ${y+2} q${(rnd()-.5)*2} -${2+rnd()*3} ${rnd()*3} -${2+rnd()*4}`,i%3?"#667f62aa":"#c6bc83a0",.7+rnd()*.7);
+  }
   for(const a of arboles)pino(b,a.x,a.y,a.s,a.tono,rnd);
 
   f.beginPath();f.moveTo(-1,h);for(let x=-1;x<=w+2;x+=2)f.lineTo(x,h*orilla(x/w));f.lineTo(w+2,h);f.closePath();
@@ -78,21 +87,24 @@ function crearPaisaje(w,h,d){
   }
   f.restore();
   const nubes=Array.from({length:7},(_,i)=>({x:i/7,y:.055+rnd()*.13,s:.62+rnd()*.72}));
-  const reflejos=Array.from({length:54},()=>[rnd(),.445+rnd()*.15,5+rnd()*17,rnd()*6.28]);
-  const ondasLago=Array.from({length:9},(_,i)=>({y:.445+i*.017,x:rnd(),ancho:.09+rnd()*.17,vel:.7+rnd()*.6,fase:rnd()*6.28}));
+  const reflejos=Array.from({length:54},()=>[rnd(),.465+rnd()*.13,5+rnd()*17,rnd()*6.28]);
+  const ondasLago=Array.from({length:15},(_,i)=>({y:.466+i*.011,x:rnd(),ancho:.055+rnd()*.14,vel:.8+rnd()*.8,fase:rnd()*6.28}));
   const nenufares=Array.from({length:5},(_,i)=>({x:.13+rnd()*.74,y:.49+rnd()*.055,s:.55+rnd()*.6,fase:rnd()*6.28,flor:i===1||i===4}));
   const rayos=Array.from({length:10},(_,i)=>i*Math.PI/5);
   return (ctx,t,vista,reduce=false)=>{
     ctx.drawImage(sky,0,0,w,h);
     // Halo, aro de luz y rayos que respiran lentamente alrededor del sol.
-    const sx=w*(.71+(reduce?0:Math.sin(t/6200)*.024)),sy=h*(.16+(reduce?0:Math.sin(t/3900)*.012)),radio=h*.064,respira=reduce?0:Math.sin(t/1600)*.1;
-    const halo=ctx.createRadialGradient(sx,sy,radio*.45,sx,sy,radio*(3.8+respira));
+    const sx=w*(.71+(reduce?0:Math.sin(t/4200)*.032)),sy=h*(.16+(reduce?0:Math.sin(t/2900)*.016)),radio=h*.064,respira=reduce?0:Math.sin(t/1450)*.16;
+    const halo=ctx.createRadialGradient(sx,sy,radio*.42,sx,sy,radio*(4+respira));
     halo.addColorStop(0,"#fff8d9d8");halo.addColorStop(.45,"#fff0c76b");halo.addColorStop(1,"#ffe1a500");
     ctx.fillStyle=halo;ctx.fillRect(sx-radio*4,sy-radio*4,radio*8,radio*8);
     ctx.save();ctx.translate(sx,sy);
-    if(!reduce)ctx.rotate(t/9500);
-    ctx.strokeStyle="#ffdda18c";ctx.lineWidth=Math.max(1,h*.0035);
-    for(const a of rayos){ctx.save();ctx.rotate(a);ctx.beginPath();ctx.moveTo(0,-radio*1.2);ctx.quadraticCurveTo(radio*.08,-radio*1.5,0,-radio*(1.84+respira));ctx.stroke();ctx.restore();}
+    if(!reduce)ctx.rotate(t/4500);
+    ctx.strokeStyle="#ffdda1a8";ctx.lineWidth=Math.max(1,h*.004);
+    for(let i=0;i<rayos.length;i++){
+      const a=rayos[i],fuerza=reduce ? .46 : .36+.64*(.5+.5*Math.sin(t/720+i*1.7));
+      ctx.save();ctx.rotate(a);ctx.beginPath();ctx.moveTo(0,-radio*1.16);ctx.quadraticCurveTo(radio*.08,-radio*(1.42+fuerza*.12),0,-radio*(1.7+fuerza*.55));ctx.stroke();ctx.restore();
+    }
     const sol=ctx.createRadialGradient(-radio*.26,-radio*.28,radio*.1,0,0,radio*1.12);
     sol.addColorStop(0,"#fff8d8");sol.addColorStop(1,"#ffe6a9");oval(ctx,0,0,radio*(1+respira),radio*(1+respira),sol);ctx.restore();
     for(const nube of nubes){
@@ -107,21 +119,21 @@ function crearPaisaje(w,h,d){
       const ola=reduce?0:Math.sin(t/6000+k*1.7)*(k+1)*1.8;
       ctx.drawImage(img,-20+vista*(k+1)*2+ola,k*.6,w+40,h*.49);
     });
-    ctx.fillStyle=grad(ctx,0,h*.42,0,h*.67,"#b3d3c8","#91beb6","#78aaa4");ctx.fillRect(0,h*.421,w,h*.27);
+    ctx.fillStyle=grad(ctx,0,h*.46,0,h*.67,"#b3d3c8","#91beb6","#78aaa4");ctx.fillRect(0,h*.46,w,h*.23);
     // Brillos largos que se desplazan con el viento sobre el lago.
-    ctx.save();ctx.beginPath();ctx.rect(0,h*.422,w,h*.18);ctx.clip();
+    ctx.save();ctx.beginPath();ctx.rect(0,h*.46,w,h*.14);ctx.clip();
     for(const onda of ondasLago){
-      const y=h*(onda.y+(reduce?0:Math.sin(t/2600+onda.fase)*.003));
-      const x=((onda.x*w+(reduce?0:t*.012*onda.vel))%(w+onda.ancho*w))-onda.ancho*w;
-      ctx.beginPath();ctx.moveTo(x,y);ctx.bezierCurveTo(x+onda.ancho*w*.25,y-1.4,x+onda.ancho*w*.65,y+1.4,x+onda.ancho*w,y);
-      ctx.strokeStyle="#eff7d966";ctx.lineWidth=1.25;ctx.stroke();
+      const y=h*(onda.y+(reduce?0:Math.sin(t/950+onda.fase)*.006));
+      const x=((onda.x*w+(reduce?0:t*.032*onda.vel))%(w+onda.ancho*w))-onda.ancho*w;
+      ctx.beginPath();ctx.moveTo(x,y);ctx.bezierCurveTo(x+onda.ancho*w*.25,y-2.2,x+onda.ancho*w*.65,y+2.2,x+onda.ancho*w,y);
+      ctx.strokeStyle="#eff7d99c";ctx.lineWidth=1.5;ctx.stroke();
     }
     ctx.restore();
     ctx.drawImage(ribera,0,0,w,h);
-    ctx.save();ctx.beginPath();ctx.rect(0,h*.435,w,h*.11);ctx.clip();ctx.globalAlpha=.15;ctx.translate(0,h*.435*1.48);ctx.scale(1,-.48);ctx.drawImage(ribera,0,0,w,h);ctx.restore();
+    ctx.save();ctx.beginPath();ctx.rect(0,h*.46,w,h*.09);ctx.clip();ctx.globalAlpha=.085;ctx.translate(0,h*.435*1.48);ctx.scale(1,-.48);ctx.drawImage(ribera,0,0,w,h);ctx.restore();
     for(const [x,y,len,phase] of reflejos){
-      const brillo=reduce?0:Math.sin(t/630+phase);
-      oval(ctx,x*w+brillo*4,y*h,len*(.68+.28*brillo),.7,Math.abs(x-.71)<.13?"#fff0c7ae":"#f4f3db80");
+      const brillo=reduce?0:Math.sin(t/420+phase);
+      oval(ctx,x*w+(reduce?0:Math.sin(t/760+phase)*24),y*h+brillo*1.2,len*(.62+.48*brillo),.8,Math.abs(x-.71)<.13?"#fff0c7d0":"#f4f3db9c");
     }
     for(const nen of nenufares){
       const bob=reduce?0:Math.sin(t/1250+nen.fase)*.8,x=nen.x*w+(reduce?0:Math.sin(t/3600+nen.fase)*1.4),y=nen.y*h+bob,s=nen.s;
