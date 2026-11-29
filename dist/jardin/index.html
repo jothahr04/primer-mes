@@ -3,20 +3,19 @@
 <head>
   <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
   <meta name="theme-color" content="#fff5db"><title>Tu jardín de flores</title>
-  <link rel="stylesheet" href="jardin.css?v=prado">
-  <script defer src="flores.js?v=prado"></script><script defer src="jardin.js?v=prado"></script>
+  <link rel="stylesheet" href="jardin.css?v=lago1">
+  <script defer src="flores.js?v=lago1"></script><script defer src="paisaje.js?v=lago1"></script><script defer src="jardin.js?v=lago1"></script>
 </head>
 <body>
 <header><a href="../">← &nbsp; Volver a la carta</a><span>Alejandra &amp; Jonathan</span></header>
 <main>
   <div class="heading"><h1>Tu jardín <em>de flores</em></h1><span id="ramo">Para Alejandra</span></div>
-  <div id="prado" aria-label="Jardín para cultivar"><canvas id="paisaje" aria-hidden="true"></canvas><div id="parcelas"></div></div>
+  <div id="prado" role="group" tabindex="0" aria-label="Jardín para cultivar. Usa las flechas para moverte y mantén espacio para regar." aria-describedby="nota"><canvas id="paisaje" aria-hidden="true"></canvas></div>
   <div class="banco">
 
-    <p id="nota" role="status">Pasa tu dedo sobre las flores para regarlas. Toca la tierra libre para sembrar.</p>
+    <p id="nota" role="status">Mantén el dedo sobre el pasto para ver florecer tu jardín. Toca el lago para hacer ondas.</p>
   </div>
   <p id="error" hidden>El navegador no permite guardar este jardín. Podrás cultivarlo mientras la página esté abierta.</p>
 </main>
 <noscript>Activa JavaScript para sembrar y regar tu jardín.</noscript>
 </body></html>
-

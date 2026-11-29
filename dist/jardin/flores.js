@@ -1,78 +1,64 @@
-// El paisaje se dibuja a baja resolución, como un pequeño jardín de píxeles.
 const especies = {
-  rosa: ["Rosa", "#a5415b", "#ee8393", "#ffd7bc"],
-  girasol: ["Girasol", "#bf771e", "#ffca4e", "#ffea84"],
-  tulipan: ["Tulipán", "#bf5548", "#ff9177", "#ffd8a7"],
-  cosmos: ["Cosmos", "#8e4c89", "#dc97c9", "#f9cdeb"]
+  rosa: ["Rosa", "#962f56", "#df7290", "#ffcebf"],
+  girasol: ["Girasol", "#b55d25", "#f2a735", "#ffe78f"],
+  tulipan: ["Tulipán", "#ab4150", "#ed7c70", "#ffd3a3"],
+  cosmos: ["Cosmos", "#85407c", "#d686c0", "#ffe0de"]
 };
-function lapiz(ctx){
-  function rect(x,y,w,h,color){ctx.fillStyle=color;ctx.fillRect(Math.round(x),Math.round(y),Math.ceil(w),Math.ceil(h));}
-  function oval(x,y,rx,ry,color){
-    for(let j=-Math.floor(ry);j<=ry;j++){
-      const r=Math.round(rx*Math.sqrt(Math.max(0,1-j*j/(ry*ry))));
-      rect(x-r,y+j,2*r+1,1,color);
-    }
+function azar(n){return ()=>{n=(1664525*n+1013904223)>>>0;return n/4294967296;};}
+function oval(c,x,y,a,b,color,angle=0){
+  c.beginPath();c.ellipse(x,y,a,b,angle,0,Math.PI*2);c.fillStyle=color;c.fill();
+}
+function grad(c,x,y,x2,y2,...colors){
+  const g=c.createLinearGradient(x,y,x2,y2);
+  colors.forEach((v,i)=>g.addColorStop(i/(colors.length-1),v));return g;
+}
+function trazo(c,path,color,width){
+  c.strokeStyle=color;c.lineWidth=width;c.stroke(new Path2D(path));
+}
+function hoja(c,x,y,angle,largo,ancho,colors){
+  c.save();c.translate(x,y);c.rotate(angle);
+  c.fillStyle=grad(c,-ancho,-largo,ancho,0,...colors);
+  c.beginPath();c.moveTo(0,0);
+  c.bezierCurveTo(-ancho*.8,-largo*.22,-ancho,-largo*.96,-ancho*.28,-largo);
+  c.quadraticCurveTo(1,-largo*1.05,ancho*.45,-largo*.96);
+  c.bezierCurveTo(ancho,-largo*.83,ancho,-largo*.32,0,0);c.fill();
+  c.beginPath();c.moveTo(0,-2);c.quadraticCurveTo(-ancho*.18,-largo*.57,0,-largo*.9);
+  c.lineWidth=.6;c.strokeStyle=colors[1];c.stroke();c.restore();
+}
+const dibujos=new Map();
+function flor(tipo,fase){
+  const key=tipo+fase;if(dibujos.has(key))return dibujos.get(key);
+  const img=document.createElement("canvas");img.width=132;img.height=228;
+  const c=img.getContext("2d");c.scale(2,2);c.translate(32,110);
+  const alt=[9,29,51,70][fase],incl=tipo==="cosmos"?7:-3;
+  trazo(c,`M0 0 Q-5 ${-alt*.47} ${incl} ${-alt}`,"#3d674e",fase===0?1.3:2.1);
+  for(let i=0;i<(fase===0?2:4);i++){
+    const lado=i%2?1:-1;
+    hoja(c,-1,-alt*(.12+i*.15),lado*(.91+i*.08),fase===0?8:17+i*1.5,tipo==="tulipan"?4:5.5,["#336652","#639360","#a4b67e"]);
   }
-  return {rect,oval};
-}
-function azar(semilla){
-  return ()=>{semilla=(1664525*semilla+1013904223)>>>0;return semilla/4294967296;};
-}
-function pintarFlor(ctx,x,y,tipo,fase,s=1){
-  ctx.save();ctx.translate(Math.round(x),Math.round(y));ctx.scale(s,s);
-  const {rect:r,oval:o}=lapiz(ctx), [,oscuro,medio,luz]=especies[tipo];
-  const altura=[5,12,22,30][fase];
-  r(-1,-altura,2,altura,"#366347");o(-3,-4,3,2,"#54864e");o(3,-6,3,2,"#759650");
-  if(fase>0){o(-4,-altura*.55,4,2,"#477a51");r(-7,-altura*.55-2,4,1,"#a9bf6a");}
-  ctx.translate(0,-altura);
-  if(fase===2){o(0,-2,3,5,medio);r(0,-6,1,3,luz);}
+  c.translate(incl,-alt);
+  const [,dark,mid,light]=especies[tipo],pal=[light,mid,dark];
+  if(fase===2){hoja(c,0,0,-.22,13,5,pal);hoja(c,0,1,.28,11,5,pal);}
   if(fase===3){
-    if(tipo==="rosa"){o(0,0,8,6,oscuro);o(-3,-3,5,4,medio);o(3,-3,5,3,medio);r(-4,-5,4,2,luz);r(-1,-2,4,2,oscuro);r(2,0,4,2,medio);r(-3,2,4,1,luz);}
-    else if(tipo==="tulipan"){o(0,0,6,6,oscuro);r(-6,-7,3,8,medio);r(-1,-8,3,10,medio);r(3,-6,3,7,luz);o(0,1,4,3,medio);}
-    else{
-      const sol=tipo==="girasol", n=sol?13:7;
-      for(let i=0;i<n;i++){let a=i*2*Math.PI/n,x=Math.cos(a)*6,y=Math.sin(a)*6;o(x,y,3,3,medio);r(x-1,y-2,2,2,luz);}
-      o(0,0,sol?5:3,sol?4:2,sol?"#79512d":"#e8af50");r(-2,-1,2,1,sol?"#bb8550":"#fff4ab");
+    if(tipo==="rosa"){
+      for(let j=0;j<4;j++){
+        const n=8-j,r=18-j*4;
+        for(let i=0;i<n;i++){const a=i*6.283/n+j*.67;
+          c.save();c.rotate(a);oval(c,0,-r*.64,r*.68,r*.43,grad(c,0,-r*1.1,0,-r*.18,light,mid,dark),.2);c.restore();}
+      }
+    }else if(tipo==="tulipan"){
+      for(const a of [-.52,.49,-.22,.21,.04]) hoja(c,0,2,a,21+(a===.04?1:0),8.8,pal);
+    }else{
+      const sol=tipo==="girasol",n=sol?21:9;
+      for(let i=0;i<n;i++)hoja(c,0,0,i*6.283/n,sol?21+(i%2)*2:19,sol?3.8:7.4,pal);
+      oval(c,0,0,sol?8:4,sol?7:3.8,sol?"#76452e":"#de9d40");
+      for(let i=0;i<60;i++){let r=Math.sqrt(i/60)*(sol?7:3),a=i*2.4;oval(c,Math.cos(a)*r,Math.sin(a)*r*.85,.62,.6,sol?"#cb9c50":"#ffe397");}
     }
   }
-  ctx.restore();
+  dibujos.set(key,img);return img;
 }
-function paisaje(ctx,w,h){
-  const {rect:r,oval:o}=lapiz(ctx),rnd=azar(28);
-  const horizonte=Math.floor(h*.4);
-  const cielo=ctx.createLinearGradient(0,0,0,horizonte);cielo.addColorStop(0,"#a4d6d8");cielo.addColorStop(1,"#ffe9bd");r(0,0,w,h,cielo);
-  o(w*.79,h*.09,15,15,"#fff3ba");
-  for(let i=0;i<6;i++){
-    let x=(i+.25)*w/6,y=6+rnd()*h*.11;
-    o(x,y,14,3,"#fff0d2");o(x+7,y-3,8,4,"#fff7df");o(x+17,y,9,2,"#fff2d8");
-  }
-  for(let x=0;x<w;x+=2){
-    let y=h*(.26+.04*Math.sin(x*.027)+.033*Math.sin(x*.056));r(x,y,2,h-y,"#a5bdaa");
-    y=h*(.32+.045*Math.sin(x*.038+1));r(x,y,2,h-y,"#83a584");
-  }
-  r(0,horizonte,w,h-horizonte,"#add080");
-  function arbol(x,y,s){
-    ctx.save();ctx.translate(x,y);ctx.scale(s,s);
-    r(-3,-22,6,24,"#7f6547");r(0,-17,2,18,"#b68a5b");
-    o(-3,-26,15,12,"#51765d");o(6,-27,13,12,"#66885a");o(-5,-34,13,10,"#7d9e61");o(3,-35,10,8,"#96af71");
-    for(let i=0;i<9;i++)r(-12+rnd()*21,-40+rnd()*12,3,1,"#b4c780");ctx.restore();
-  }
-  for(let i=0;i<7;i++)arbol(i*w/6+6,horizonte+3,(i%3===0?.95:.63));
-  const fy=h*.42;
-  for(let k=0;k<2;k++){r(0,fy+k*5,w,2,"#b99874");r(0,fy+k*5,w,1,"#edcfa4");}
-  for(let x=4;x<w;x+=17){r(x,fy-2,3,12,"#b79370");r(x,fy-3,2,12,"#f6dcb2");}
-  for(let i=0;i<w*h/42;i++){
-    let x=rnd()*w,y=h*.46+rnd()*h*.54;r(x,y,1+rnd()*2,1,i%3?"#bad888":"#95bd72");
-    if(i%13===0){r(x+1,y-1,1,2,"#759e66");r(x,y-2,2,1,i%2?"#fff2bb":"#dfa1a2");}
-  }
-  // Un sendero bordea el cantero y llega a la cerca.
-  for(let y=Math.floor(h*.46);y<h;y++){
-    const t=(y-h*.46)/(h*.54),x=w*(.88+.12*t+.035*Math.sin(t*5));
-    r(x,y,w*.07+7*t,1,"#dec294");if(y%3===0)r(x+3+rnd()*w*.04,y,3,1,"#eed5a9");
-  }
-  for(let i=0;i<20;i++){
-    const x=i%2?rnd()*w*.075:w*.94+rnd()*w*.06,y=h*.58+rnd()*h*.42;
-    pintarFlor(ctx,x,y,Object.keys(especies)[i%4],3,.38+rnd()*.18);
-  }
+function pintarFlor(c,x,y,tipo,fase,s,angulo){
+  c.save();c.translate(x,y);c.rotate(angulo);c.scale(s,s);
+  c.drawImage(flor(tipo,fase),-32,-110,66,114);c.restore();
 }
 
