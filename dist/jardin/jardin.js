@@ -1,4 +1,4 @@
-const tipos=Object.keys(especies), clave="alejandra.jardin.lago.v2";
+const tipos=Object.keys(especies), clave="alejandra.jardin.prado.v3";
 const camas=[[.18,.75],[.41,.74],[.72,.77],[.3,.91],[.55,.88],[.82,.95]];
 const nombres=["brote","tallo","capullo","en flor"];
 const canvas=document.querySelector("#paisaje"),prado=document.querySelector("#prado");
@@ -9,17 +9,22 @@ let raf=0,ultimoFrame=0,vista=0,destino=0,mensaje,teclado=[.5,.82],foco=false;
 function cargar(){
   try{
     const datos=JSON.parse(localStorage.getItem(clave));
-    if(Array.isArray(datos)){
-      plantas=datos.filter(p=>p&&Object.hasOwn(especies,p.tipo)&&Number.isFinite(p.x)&&Number.isFinite(p.y)&&Number.isInteger(p.fase)&&p.fase>=0&&p.fase<=3);return;
+    const anteriores=Array.isArray(datos)?datos:JSON.parse(localStorage.getItem("alejandra.jardin.lago.v2"));
+    if(Array.isArray(anteriores)){
+      plantas=anteriores.filter(p=>p&&Object.hasOwn(especies,p.tipo)&&Number.isFinite(p.x)&&Number.isFinite(p.y)).map(p=>({
+        x:p.x,y:p.y,tipo:p.tipo,progreso:Number.isFinite(p.progreso)?Math.max(.01,Math.min(1,p.progreso)):[.16,.4,.72,1][Math.max(0,Math.min(3,p.fase||0))],giro:p.giro||0
+      }));
+      if(!Array.isArray(datos))guardar();return;
     }
-    const anteriores=JSON.parse(localStorage.getItem("alejandra.jardin.v1"));
-    if(Array.isArray(anteriores)&&anteriores.length===6){
-      plantas=anteriores.flatMap((p,i)=>p&&Object.hasOwn(especies,p.tipo)?[{tipo:p.tipo,fase:Math.min(3,p.fase+(p.hasta&&p.hasta<=Date.now()?1:0)),x:camas[i][0],y:camas[i][1]}]:[]);return;
+    const legado=JSON.parse(localStorage.getItem("alejandra.jardin.v1"));
+    if(Array.isArray(legado)&&legado.length===6){
+      plantas=legado.flatMap((p,i)=>p&&Object.hasOwn(especies,p.tipo)?[{tipo:p.tipo,progreso:[.16,.4,.72,1][Math.min(3,p.fase+(p.hasta&&p.hasta<=Date.now()?1:0))],x:camas[i][0],y:camas[i][1]}]:[]);
+      guardar();return;
     }
   }catch{document.querySelector("#error").hidden=false;}
-  plantas=camas.flatMap(([x,y],i)=>i===4?[]:[{x,y,tipo:tipos[i%4],fase:3}]);
+  plantas=camas.flatMap(([x,y],i)=>i===4?[]:[{x,y,tipo:tipos[i%4],progreso:1}]);
 }
-function guardar(){try{localStorage.setItem(clave,JSON.stringify(plantas.map(({x,y,tipo,fase})=>({x,y,tipo,fase}))));}catch{document.querySelector("#error").hidden=false;}}
+function guardar(){try{localStorage.setItem(clave,JSON.stringify(plantas.map(({x,y,tipo,progreso,giro})=>({x,y,tipo,progreso,giro}))));}catch{document.querySelector("#error").hidden=false;}}
 function decir(texto){if(nota.textContent!==texto)nota.textContent=texto;clearTimeout(mensaje);mensaje=setTimeout(()=>nota.textContent=ayuda,3200);}
 function preparar(){
   w=canvas.clientWidth;h=canvas.clientHeight;if(!w||!h)return;
@@ -27,12 +32,15 @@ function preparar(){
   c.setTransform(d,0,0,d,0,0);
   pintarFondo=crearPaisaje(w,h,d);
   const rnd=azar(108);floresSilvestres=[];
-  const cantidad=Math.round(w*.17);
+  const cantidad=Math.round(w*.105),grupos=Array.from({length:9},()=>({x:.04+rnd()*.92,tipo:tipos[Math.floor(rnd()*4)]}));
   for(let i=0;i<cantidad;i++){
-    const x=rnd(),franja=i%4;
-    const y=franja===0?orilla(x)+.015+rnd()*.055:franja===1?.98+rnd()*.055:.7+rnd()*.32;
-    if(franja>=2 && x>.13 && x<.88)continue;
-    floresSilvestres.push({x,y,tipo:tipos[i%4===0?Math.floor(rnd()*4):i%4],fase:3,s:(franja===0?.13+rnd()*.12:.3+rnd()*.42),giro:(rnd()-.5)*.6});
+    const banda=rnd(),grupo=grupos[Math.floor(rnd()*grupos.length)];
+    const centro=banda>.79?(rnd()<.5?.08:.92):grupo.x;
+    const x=Math.max(.01,Math.min(.99,centro+(rnd()-.5)*(banda>.79?.2:.15)));
+    const y=banda<.34?orilla(x)+.012+rnd()*.045:banda<.79?.68+rnd()*.17:.81+rnd()*.17;
+    const tipo=rnd()<.68?grupo.tipo:tipos[Math.floor(rnd()*4)];
+    const s=banda<.34?.13+rnd()*.11:banda<.79?.23+rnd()*.16:.36+rnd()*.26;
+    floresSilvestres.push({x,y,tipo,progreso:1,s,giro:(rnd()-.5)*.6});
   }
   dibujar(performance.now());animar();
 }
@@ -40,7 +48,7 @@ function escala(p){return p.s||(.52+(p.y-.58)*1.1)*Math.min(1.1,w/405);}
 function tocarFlor(x,y){
   let mejor=null,min=1;
   for(const p of plantas){
-    const s=escala(p),alto=[9,29,51,70][p.fase]*s;
+    const s=escala(p),alto=70*(p.progreso||.025)*s;
     const distancia=Math.hypot((x-p.x*w)/(Math.max(10,16*s)),Math.max(y-p.y*h,p.y*h-alto-y,0)/Math.max(10,19*s));
     if(distancia<min){min=distancia;mejor=p;}
   }
@@ -51,13 +59,15 @@ function cultivar(x,y,t){
   let p=tocarFlor(x,y);
   if(!p){
     if(y<h*orilla(x/w))return;
-    p={x:x/w,y:y/h,tipo:tipos[Math.floor(Math.random()*tipos.length)],fase:0};
-    plantas.push(p);guardar();decir("Brotó una flor. Sigue regándola.");
+    p={x:x/w,y:y/h,tipo:tipos[Math.floor(Math.random()*tipos.length)],progreso:.015,giro:(Math.random()-.5)*.12};
+    plantas.push(p);gesto.ultimo=t;gesto.guardado=t;guardar();decir("Plantaste una semillita. Sigue regándola y va creciendo.");
   }
-  if(gesto.planta!==p){gesto.planta=p;gesto.desde=t;agitar(p,t);}
-  if(p.fase<3&&t-gesto.desde>=760){
-    p.fase++;p.toque=t;gesto.desde=t;guardar();
-    if(p.fase===3)decir("Floreció tu "+especies[p.tipo][0].toLowerCase()+".");
+  if(gesto.planta!==p){gesto.planta=p;gesto.ultimo=t;gesto.guardado=t;agitar(p,t);}
+  if(p.progreso<1){
+    const avance=Math.min(90,Math.max(0,t-gesto.ultimo));
+    p.progreso=Math.min(1,p.progreso+avance/10500);gesto.ultimo=t;agitar(p,t);
+    if(t-gesto.guardado>650){guardar();gesto.guardado=t;}
+    if(p.progreso===1){guardar();decir("Mira qué linda quedó tu "+especies[p.tipo][0].toLowerCase()+".");}
   }
 }
 function zona(x,y){
@@ -87,12 +97,13 @@ function regadera(x,y){
 function dibujar(t){
   if(!pintarFondo)return;
   const sol=quieto.matches?0:t;vista+=(destino-vista)*.08;
-  pintarFondo(c,sol,quieto.matches?0:vista);
+  pintarFondo(c,t,quieto.matches?0:vista,quieto.matches);
   const orden=[...floresSilvestres,...plantas].sort((a,b)=>a.y-b.y);
   for(const p of orden){
     const viento=quieto.matches?0:Math.sin(sol/1600+p.x*7+p.y*3)*.04;
     const dt=t-(p.toque??-5000),balance=dt<950&&!quieto.matches?Math.sin(dt/100)*.12*(1-dt/950):0;
-    pintarFlor(c,p.x*w,p.y*h,p.tipo,p.fase,escala(p),viento+(p.giro||0)+balance);
+    if(p.progreso!==undefined)pintarPlanta(c,p.x*w,p.y*h,p.tipo,p.progreso,escala(p),viento+(p.giro||0)+balance,sol);
+    else pintarPlanta(c,p.x*w,p.y*h,p.tipo,1,escala(p),viento+(p.giro||0)+balance,sol);
   }
   gotas=gotas.filter(g=>t-g.t<400);ondas=ondas.filter(o=>t-o.t<1100);
   for(const g of gotas){const f=(t-g.t)/400;oval(c,g.x-4*(1-f),g.y-37*(1-f*f),1.1,2+f,"#8ad0d9",-.15);}
@@ -110,7 +121,7 @@ function frame(t){
 }
 function animar(){if(!raf&&!document.hidden)raf=requestAnimationFrame(frame);}
 function empezar(id,x,y){
-  const t=performance.now();gesto={id,x,y,emision:-2000,planta:null,desde:t};
+  const t=performance.now();gesto={id,x,y,emision:-2000,planta:null,ultimo:t,guardado:t};
   destino=x/w-.5;interactuar(t);
   if(zona(x,y)==="cielo")decir("Riega el prado que bordea el lago.");
   animar();
