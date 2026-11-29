@@ -1,90 +1,78 @@
-const flores = {
-  rosa: { nombre: "Rosa", tono: "Rosa antiguo", color: "#c56478", luz: "#ffd0c5" },
-  girasol: { nombre: "Girasol", tono: "Amarillo miel", color: "#d39727", luz: "#ffe598" },
-  tulipan: { nombre: "Tulipán", tono: "Coral", color: "#c65a47", luz: "#ffb79b" },
-  cosmos: { nombre: "Cosmos", tono: "Malva", color: "#aa6490", luz: "#f1c5df" }
+// El paisaje se dibuja a baja resolución, como un pequeño jardín de píxeles.
+const especies = {
+  rosa: ["Rosa", "#a5415b", "#ee8393", "#ffd7bc"],
+  girasol: ["Girasol", "#bf771e", "#ffca4e", "#ffea84"],
+  tulipan: ["Tulipán", "#bf5548", "#ff9177", "#ffd8a7"],
+  cosmos: ["Cosmos", "#8e4c89", "#dc97c9", "#f9cdeb"]
 };
-
-function pincel(canvas, ancho, alto) {
-  const escala = Math.min(devicePixelRatio || 1, 3);
-  const w = canvas.clientWidth, h = canvas.clientHeight;
-  canvas.width = Math.max(1, Math.round(w * escala));
-  canvas.height = Math.max(1, Math.round(h * escala));
-  const ctx = canvas.getContext("2d");
-  const zoom = Math.min(canvas.width / ancho, canvas.height / alto);
-  ctx.translate(canvas.width / 2, canvas.height);
-  ctx.scale(zoom, zoom);
-  return ctx;
+function lapiz(ctx){
+  function rect(x,y,w,h,color){ctx.fillStyle=color;ctx.fillRect(Math.round(x),Math.round(y),Math.ceil(w),Math.ceil(h));}
+  function oval(x,y,rx,ry,color){
+    for(let j=-Math.floor(ry);j<=ry;j++){
+      const r=Math.round(rx*Math.sqrt(Math.max(0,1-j*j/(ry*ry))));
+      rect(x-r,y+j,2*r+1,1,color);
+    }
+  }
+  return {rect,oval};
 }
-
-function petalo(ctx, giro, largo, radio, sombra, luz) {
-  ctx.save();
-  ctx.rotate(giro);
-  const tinta = ctx.createLinearGradient(-radio, 0, radio, -largo);
-  tinta.addColorStop(0, sombra);
-  tinta.addColorStop(.8, luz);
-  tinta.addColorStop(1, sombra);
-  ctx.fillStyle = tinta;
-  ctx.beginPath();
-  ctx.moveTo(0, 0);
-  ctx.bezierCurveTo(-radio, -largo * .35, -radio, -largo * 1.08, 0, -largo);
-  ctx.bezierCurveTo(radio, -largo * 1.07, radio, -largo * .25, 0, 0);
-  ctx.fill();
-  ctx.strokeStyle = sombra;
-  ctx.lineWidth = .55;
-  ctx.beginPath(); ctx.moveTo(0, -2); ctx.quadraticCurveTo(-radio * .18, -largo * .5, 0, -largo * .86); ctx.stroke();
+function azar(semilla){
+  return ()=>{semilla=(1664525*semilla+1013904223)>>>0;return semilla/4294967296;};
+}
+function pintarFlor(ctx,x,y,tipo,fase,s=1){
+  ctx.save();ctx.translate(Math.round(x),Math.round(y));ctx.scale(s,s);
+  const {rect:r,oval:o}=lapiz(ctx), [,oscuro,medio,luz]=especies[tipo];
+  const altura=[5,12,22,30][fase];
+  r(-1,-altura,2,altura,"#366347");o(-3,-4,3,2,"#54864e");o(3,-6,3,2,"#759650");
+  if(fase>0){o(-4,-altura*.55,4,2,"#477a51");r(-7,-altura*.55-2,4,1,"#a9bf6a");}
+  ctx.translate(0,-altura);
+  if(fase===2){o(0,-2,3,5,medio);r(0,-6,1,3,luz);}
+  if(fase===3){
+    if(tipo==="rosa"){o(0,0,8,6,oscuro);o(-3,-3,5,4,medio);o(3,-3,5,3,medio);r(-4,-5,4,2,luz);r(-1,-2,4,2,oscuro);r(2,0,4,2,medio);r(-3,2,4,1,luz);}
+    else if(tipo==="tulipan"){o(0,0,6,6,oscuro);r(-6,-7,3,8,medio);r(-1,-8,3,10,medio);r(3,-6,3,7,luz);o(0,1,4,3,medio);}
+    else{
+      const sol=tipo==="girasol", n=sol?13:7;
+      for(let i=0;i<n;i++){let a=i*2*Math.PI/n,x=Math.cos(a)*6,y=Math.sin(a)*6;o(x,y,3,3,medio);r(x-1,y-2,2,2,luz);}
+      o(0,0,sol?5:3,sol?4:2,sol?"#79512d":"#e8af50");r(-2,-1,2,1,sol?"#bb8550":"#fff4ab");
+    }
+  }
   ctx.restore();
 }
-
-function corola(ctx, tipo, capullo) {
-  const { color, luz } = flores[tipo];
-  if (capullo || tipo === "tulipan") {
-    for (const a of [-.43, .41, -.18, .16]) petalo(ctx, a, capullo ? 15 : 27, capullo ? 6 : 12, color, luz);
-    return;
+function paisaje(ctx,w,h){
+  const {rect:r,oval:o}=lapiz(ctx),rnd=azar(28);
+  const horizonte=Math.floor(h*.4);
+  const cielo=ctx.createLinearGradient(0,0,0,horizonte);cielo.addColorStop(0,"#a4d6d8");cielo.addColorStop(1,"#ffe9bd");r(0,0,w,h,cielo);
+  o(w*.79,h*.09,15,15,"#fff3ba");
+  for(let i=0;i<6;i++){
+    let x=(i+.25)*w/6,y=6+rnd()*h*.11;
+    o(x,y,14,3,"#fff0d2");o(x+7,y-3,8,4,"#fff7df");o(x+17,y,9,2,"#fff2d8");
   }
-  const rosa = tipo === "rosa", sol = tipo === "girasol";
-  const filas = rosa ? [10, 8, 6, 4] : sol ? [23, 19] : [9];
-  filas.forEach((cantidad, fila) => {
-    for (let i = 0; i < cantidad; i++) {
-      petalo(ctx, i * 2 * Math.PI / cantidad + fila * .39, (rosa ? 25 - fila * 5.2 : 28 - fila * 5) + Math.sin(i * 5), sol ? 4.6 : rosa ? 13 - fila * 2 : 11, color, luz);
-    }
-  });
-  const radio = rosa ? 2.5 : sol ? 10 : 6;
-  ctx.fillStyle = sol ? "#5a3d29" : rosa ? "#92465d" : "#bb7b32";
-  ctx.beginPath();ctx.arc(0, 0, radio, 0, 2*Math.PI);ctx.fill();
-  ctx.fillStyle = sol ? "#b28a4d" : "#f5cb79";
-  if (!rosa) for (let i=1; i<55; i++) {
-    const r=radio*Math.sqrt(i/56), a=i*2.4;
-    ctx.fillRect(r*Math.cos(a),r*Math.sin(a),1,1);
+  for(let x=0;x<w;x+=2){
+    let y=h*(.26+.04*Math.sin(x*.027)+.033*Math.sin(x*.056));r(x,y,2,h-y,"#a5bdaa");
+    y=h*(.32+.045*Math.sin(x*.038+1));r(x,y,2,h-y,"#83a584");
+  }
+  r(0,horizonte,w,h-horizonte,"#add080");
+  function arbol(x,y,s){
+    ctx.save();ctx.translate(x,y);ctx.scale(s,s);
+    r(-3,-22,6,24,"#7f6547");r(0,-17,2,18,"#b68a5b");
+    o(-3,-26,15,12,"#51765d");o(6,-27,13,12,"#66885a");o(-5,-34,13,10,"#7d9e61");o(3,-35,10,8,"#96af71");
+    for(let i=0;i<9;i++)r(-12+rnd()*21,-40+rnd()*12,3,1,"#b4c780");ctx.restore();
+  }
+  for(let i=0;i<7;i++)arbol(i*w/6+6,horizonte+3,(i%3===0?.95:.63));
+  const fy=h*.42;
+  for(let k=0;k<2;k++){r(0,fy+k*5,w,2,"#b99874");r(0,fy+k*5,w,1,"#edcfa4");}
+  for(let x=4;x<w;x+=17){r(x,fy-2,3,12,"#b79370");r(x,fy-3,2,12,"#f6dcb2");}
+  for(let i=0;i<w*h/42;i++){
+    let x=rnd()*w,y=h*.46+rnd()*h*.54;r(x,y,1+rnd()*2,1,i%3?"#bad888":"#95bd72");
+    if(i%13===0){r(x+1,y-1,1,2,"#759e66");r(x,y-2,2,1,i%2?"#fff2bb":"#dfa1a2");}
+  }
+  // Un sendero bordea el cantero y llega a la cerca.
+  for(let y=Math.floor(h*.46);y<h;y++){
+    const t=(y-h*.46)/(h*.54),x=w*(.88+.12*t+.035*Math.sin(t*5));
+    r(x,y,w*.07+7*t,1,"#dec294");if(y%3===0)r(x+3+rnd()*w*.04,y,3,1,"#eed5a9");
+  }
+  for(let i=0;i<20;i++){
+    const x=i%2?rnd()*w*.075:w*.94+rnd()*w*.06,y=h*.58+rnd()*h*.42;
+    pintarFlor(ctx,x,y,Object.keys(especies)[i%4],3,.38+rnd()*.18);
   }
 }
 
-function tallo(ctx,tipo,fase,altura,curva) {
-  ctx.strokeStyle="#688064";ctx.lineWidth=2.3;
-  ctx.beginPath();ctx.moveTo(0,0);ctx.quadraticCurveTo(curva*.1,-altura*.58,curva,-altura);ctx.stroke();
-  for (let i=0;i<(fase===0?2:4);i++) {
-    const t=.17+i*.15;
-    ctx.save();ctx.translate(curva*t*t,-altura*t);
-    petalo(ctx,(i%2?1:-1)*(.86+i*.08), fase===0?11:18+i, fase===0?4:6,"#45664e","#b2bd89");ctx.restore();
-  }
-  if(fase>=2){ctx.save();ctx.translate(curva,-altura);corola(ctx,tipo,fase===2);ctx.restore()}
-}
-
-function pintarMaceta(canvas, planta) {
-  const ctx=pincel(canvas,115,143);
-  ctx.translate(0,-34);
-  if(planta) tallo(ctx,planta.tipo,planta.fase,[13,37,65,78][planta.fase], [2,-3,5,4][planta.fase]);
-  const barro=ctx.createLinearGradient(-24,0,24,2);
-  barro.addColorStop(0,"#b97b5d");barro.addColorStop(.35,"#e1af87");barro.addColorStop(1,"#af7159");
-  ctx.fillStyle=barro;ctx.beginPath();ctx.moveTo(-22,0);ctx.lineTo(-16,27);ctx.quadraticCurveTo(0,32,16,27);ctx.lineTo(22,0);ctx.fill();
-  ctx.fillRect(-24,-1,48,6);
-  ctx.fillStyle="#86644c";ctx.beginPath();ctx.ellipse(0,-1,24,3,0,0,2*Math.PI);ctx.fill();
-}
-
-function pintarRamo() {
-  const canvas=document.querySelector("#ramo"), ctx=pincel(canvas,225,170);
-  ctx.scale(1.12,1.12);
-  [["cosmos",-69,-.36,114],["rosa",33,.46,121],["girasol",-4,.17,116],["tulipan",-28,-.21,88],["cosmos",57,.22,64],["rosa",-70,.14,64]].forEach(([tipo,x,angulo,h])=>{
-    ctx.save();ctx.translate(x*.55,15);ctx.rotate(angulo);tallo(ctx,tipo,3,h,x*.25);ctx.restore();
-  });
-}
